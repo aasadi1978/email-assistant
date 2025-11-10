@@ -1,3 +1,4 @@
 openai
 pywin32
 dotenv
+pandas

@@ -1,0 +1,41 @@
+[build-system]
+requires = [
+    "setuptools>=69",
+    "wheel",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "emailassist"
+version = "1.0.1"
+description = "Linehaul Optimization for Network"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Alireza Asadi", email = "alireza.asadi@fedex.com" },
+]
+maintainers = [
+    { name = "Alireza Asadi", email = "alireza.asadi@fedex.com" },
+]
+dependencies = [
+    "openai",
+    "dotenv",
+    "pywin32",
+    "pandas",
+    "transformers",
+    "accelerate",
+    "torch",
+    "tomli_w",
+]
+
+[project.scripts]
+lion = "main:main"
+include-package-data = true
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = [
+    "src",
+]

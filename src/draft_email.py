@@ -7,58 +7,65 @@ from openai import APIConnectionError
 from pathlib import Path
 
 
-def draft_bilingual_email(text: str) -> str:
+def draft_bilingual_email() -> str:
     """
     Draft a bilingual (English/French) email using OpenAI API only.
     """
     try:
 
-        styled_message = ""
-        if Path("drafted_email.html").exists():
-            if input("Drafted email already exists. Loading the file? y/n: ").lower() == 'y':
-                with open("drafted_email.html", "r", encoding="utf-8") as f:
-                    styled_message = f.read()
+        draft = ""
+        # if Path("drafted_email.html").exists():
+        #     if input("Drafted email already exists. Loading the file? y/n: ").lower() == 'y':
+        #         with open("drafted_email.html", "r", encoding="utf-8") as f:
+        #             styled_message = f.read()
 
-        if not styled_message:
+        draft_email = False
+        system_reply = ""
 
-            draft_email = False
-            while True:
+        while True:
 
-                if draft_email:
-                    user_role = {"role": "user", "content": f"Draft and email based on {text}"}
-                else:
-                    user_role = {"role": "user", "content": f"Revise the following email\n\n {text}"}
+            if draft_email and draft != "":
+                user_role = {"role": "user", "content": f"Draft and email based on {draft}"}
+            else:
 
-                completion = OPENAI_CLIENT.chat.completions.create(
-                    model="gpt-4o",  # or gpt-4o-mini for faster/lower-cost responses
-                    messages=[
-                        {"role": "system", "content": INTERPRETOR_SYSTEM_MESSAGE.format(language="French") if draft_email \
-                         else BUSINESS_COMMUNICATOR_SYSTEM_MESSAGE.format(language="English")},
-                        user_role
-                    ],
-                    temperature=0.7,
-                )
+                if Path("draft.txt").exists():
+                    with open("draft.txt", "r", encoding="utf-8") as f:
+                        draft = f.read()
 
-                system_reply  = completion.choices[0].message.content.strip()
+                    print(f"Loaded draft from draft.txt.: {draft[:100]} ...")
 
-                if not draft_email:
+                user_role = {"role": "user", "content": f"Revise the following email\n\n {draft}"}
 
-                    logging.info("\n--- Revised Email ---\n")
-                    logging.info(system_reply)
-                    logging.info("\n" + "="*80 + "\n")
+            completion = OPENAI_CLIENT.chat.completions.create(
+                model="gpt-4o",  # or gpt-4o-mini for faster/lower-cost responses
+                messages=[
+                    {"role": "system", "content": INTERPRETOR_SYSTEM_MESSAGE.format(language="French") if draft_email \
+                        else BUSINESS_COMMUNICATOR_SYSTEM_MESSAGE.format(language="English")},
+                    user_role
+                ],
+                temperature=0.7,
+            )
 
-                    logging.info("Are you satisfied with the drafted email?")
-                    revised = input("Type 'y' to send it for drafting email or 'n' to continue revising: ").lower()
-                    draft_email = revised == 'y'
+            system_reply  = completion.choices[0].message.content.strip()
 
-                    if not draft_email:
-                        text = input("Please provide any additional instructions for the email drafting (or press Enter to skip): ")
+            if not draft_email:
 
-                else:
-                    with open("drafted_email.html", "w", encoding="utf-8") as f:
-                        f.write(system_reply)
+                logging.info("\n--- Revised Email ---\n")
+                logging.info(system_reply)
+                logging.info("\n" + "="*80 + "\n")
 
-                    break
+                with open("draft.txt", "w", encoding="utf-8") as f:
+                    f.write(system_reply)
+
+                logging.info("Are you satisfied with the drafted email?")
+                revised = input("Type 'y' to send it for drafting email or 'n' to continue revising in draft.txt: ").lower()
+                draft_email = revised == 'y'
+
+            else:
+                with open("drafted_email.html", "w", encoding="utf-8") as f:
+                    f.write(system_reply)
+
+                break
 
         if system_reply:
             body_html = format_for_outlook(system_reply)

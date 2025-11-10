@@ -1,4 +1,3 @@
-from os import getenv
 
 
 BUSINESS_COMMUNICATOR_SYSTEM_MESSAGE = """

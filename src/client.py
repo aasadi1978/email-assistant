@@ -2,7 +2,7 @@
 import logging
 from dotenv import load_dotenv
 import httpx
-from openai import OpenAI
+from openai import APIConnectionError, OpenAI
 import os
 load_dotenv()
 
@@ -18,5 +18,15 @@ def _patched_init(self, *args, **kwargs):
 httpx.Client.__init__ = _patched_init
 logging.getLogger("httpx").warning("HTTPX SSL verification is disabled. Use only in trusted networks.")
 
-
-OPENAI_CLIENT = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), timeout=30)
+try:
+    OPENAI_CLIENT = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), timeout=30)
+    OPENAI_CLIENT.chat.completions.create(
+        model="gpt-4o",
+        messages=[{"role": "system", "content": "Test connection"}, {"role": "user", "content": "Hello"}],
+    )
+except APIConnectionError as e:
+    logging.error(f"Failed to connect to OpenAI API: {str(e)}")
+    OPENAI_CLIENT = None
+except Exception as e:
+    logging.error(f"Unexpected error during OpenAI client setup: {str(e)}")
+    OPENAI_CLIENT = None
